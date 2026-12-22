@@ -52,6 +52,7 @@ public final class FenceTracker {
     }
 
     public long fenceSync() {
+        frameManager.frame().syncRequested = true;
         final long id = nextFenceId++;
         fenceMap.put(id, 0L);
         pendingFenceSyncs.add(id);

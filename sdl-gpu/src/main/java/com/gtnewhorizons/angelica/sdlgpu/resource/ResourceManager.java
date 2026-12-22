@@ -1072,11 +1072,17 @@ public final class ResourceManager {
 
 
     private <V> V getOrCreateLocked(Int2ObjectOpenHashMap<V> map, int key, Supplier<V> factory) {
-        rLock.lock();
-        try {
+        // 单线程渲染期（无 worker 访问）跳过读锁：VAO/采样器查询在每绘制路径上非常频繁。
+        if (fastRead()) {
             final V s = map.get(key);
             if (s != null) return s;
-        } finally { rLock.unlock(); }
+        } else {
+            rLock.lock();
+            try {
+                final V s = map.get(key);
+                if (s != null) return s;
+            } finally { rLock.unlock(); }
+        }
         wLock.lock();
         try {
             V s = map.get(key);

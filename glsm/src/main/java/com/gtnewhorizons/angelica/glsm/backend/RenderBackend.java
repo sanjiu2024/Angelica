@@ -29,7 +29,7 @@ import java.util.function.Predicate;
  */
 public abstract class RenderBackend {
 
-    public static final int MAX_FRAMES_IN_FLIGHT = 3;
+    public static final int MAX_FRAMES_IN_FLIGHT = 4;
 
     public void onPostWindowCreate(long window) {}
 

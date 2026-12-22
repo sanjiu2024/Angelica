@@ -82,6 +82,7 @@ public final class FrameManager {
         public long renderPassGeneration;
 
         public boolean wantFenceOnNextSubmit;
+        public boolean syncRequested;
         public long lastAcquiredFence;
 
         public long lastPlottedRenderPassGen;

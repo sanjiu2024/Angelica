@@ -722,6 +722,7 @@ public class SDLGPURenderBackend extends RenderBackend {
         st.fanIndexBufferOffset = 0;
         st.deferUploads = true;
         st.clearBufferUses();
+        frameManager.frame().syncRequested = false;
         st.frameHighestEnqueuedSeq = TransferThread.currentSeq();
         st.ringAdvancesThisFrame = 0;
         if (transferThread != null) {
@@ -795,7 +796,8 @@ public class SDLGPURenderBackend extends RenderBackend {
         if (f.frameActive) fboClearTracker.materializeAllPendingClears(s());
         awaitUploadFlush();
         if (SystemProperties.FFP_TRACE) ffpTrace.frameEnd(f);
-        final long frameSync = f.frameActive ? fenceTracker.fenceSync() : 0L;
+        final long frameSync = f.frameActive && f.syncRequested ? fenceTracker.fenceSync() : 0L;
+        f.syncRequested = false;
         frameManager.endFrame();
         frameManager.presentFinalTarget();
         fenceTracker.resolvePendingFences();
