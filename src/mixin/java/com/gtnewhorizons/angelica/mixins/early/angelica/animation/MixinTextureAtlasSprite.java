@@ -56,6 +56,7 @@ public abstract class MixinTextureAtlasSprite implements IPatchedTextureAtlasSpr
 
     @Override
     public boolean angelica$tickAnimation(boolean onlyVisible) {
+        if (animationMetadata == null || framesTextureData == null) return false;
         if (!onlyVisible || angelica$needsAnimationUpdate()) {
             updateAnimation();
             return true;

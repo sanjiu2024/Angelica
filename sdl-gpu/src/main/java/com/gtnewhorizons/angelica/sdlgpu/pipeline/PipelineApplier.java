@@ -581,7 +581,7 @@ public final class PipelineApplier {
         final ContextState.VAOState vao = st.currentVao;
         final int usedMask = shaderMask | vao.attribEnabledMask;
         final long applyCb = frameManager.getCommandBuffer(f);
-        if (usedMask != 0 && (st.attribStateGen != st.lastAppliedVboBindGen || st.boundProgram != st.lastAppliedVboBindProgram || applyCb != st.lastAppliedVboBindCb)) {
+        if (usedMask != 0 && (st.attribStateGen != st.lastAppliedVboBindGen || usedMask != st.lastAppliedVboBindUsedMask || applyCb != st.lastAppliedVboBindCb)) {
             final int maxSlot = 31 - Integer.numberOfLeadingZeros(usedMask);
             final long dummyVBO = resourceManager.getOrCreateDummyVertexBuffer();
             if (dummyVBO == 0) {
@@ -622,6 +622,7 @@ public final class PipelineApplier {
             nSDL_BindGPUVertexBuffers(rp, 0, st.vboBindingsAddr, maxSlot + 1);
             st.lastAppliedVboBindGen = st.attribStateGen;
             st.lastAppliedVboBindProgram = st.boundProgram;
+            st.lastAppliedVboBindUsedMask = usedMask;
             st.lastAppliedVboBindCb = applyCb;
         }
 

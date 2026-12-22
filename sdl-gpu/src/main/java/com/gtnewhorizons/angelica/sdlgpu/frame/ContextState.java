@@ -393,6 +393,7 @@ public final class ContextState {
     public void bumpAttribStateGen() { attribStateGen = ++nextAttribStateGen; }
     public long lastAppliedVboBindGen;
     public int lastAppliedVboBindProgram;
+    public int lastAppliedVboBindUsedMask;
     public long lastAppliedVboBindCb;
     public int boundVAO;
     public final VAOState defaultVaoState = new VAOState();
@@ -459,6 +460,7 @@ public final class ContextState {
         lastVertStorageBufProgram = 0;
         lastAppliedVboBindGen = -1;
         lastAppliedVboBindProgram = 0;
+        lastAppliedVboBindUsedMask = 0;
         lastAppliedVboBindCb = 0;
         lastFlushedSamplerBindGen = -1;
         lastFlushedProgram = -1;
