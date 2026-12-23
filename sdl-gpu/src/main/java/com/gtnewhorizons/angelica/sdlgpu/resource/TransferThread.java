@@ -51,6 +51,7 @@ public final class TransferThread {
     private volatile long flushRequestedSeq;
     private volatile boolean shutdown;
     private volatile boolean parked;
+    private volatile boolean largeTexturePending;
     private volatile long unparksSent;
     private volatile long unparksElided;
     private long lastUnparksSent;
@@ -105,7 +106,10 @@ public final class TransferThread {
 
     public long getSubmittedSeq() { return submittedSeq; }
 
+    public boolean hasLargeTexturePending() { return largeTexturePending; }
+
     public void enqueue(DeferredUpload upload) {
+        if (upload instanceof TextureRegionUpload tr && tr.size >= 1_000_000L) largeTexturePending = true;
         synchronized (queue) { queue.addLast(upload); }
         if (shouldWakeOnEnqueue(upload.seq())) wake();
     }
@@ -455,6 +459,7 @@ public final class TransferThread {
         pendingReturnHandles.clear();
         pendingReturnSizes.clear();
 
+        largeTexturePending = false;
         pendingFrameUploads += openCount;
         pendingFrameBytes += openBytes;
         pendingFrameCBSubmits++;
