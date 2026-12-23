@@ -157,6 +157,7 @@ public final class SamplerBinder {
                     LOG.warn("[SamplerBinder] program {} {} sampler slot {} (glUnit={} glTexId={}) has no SDL texture; substituting 2D fallback", st.boundProgram, fragment ? "fragment" : "vertex", i, glUnit, glTexId);
                 }
             }
+            if (texHandle != fallbackTexture) resourceManager.awaitTextureUpload(texHandle);
             final long sampler = getSamplerForUnit(st, glUnit, glTexId);
             if (programChanged || texHandle != lastTex[i] || sampler != lastSmp[i]) {
                 anyChanged = true;

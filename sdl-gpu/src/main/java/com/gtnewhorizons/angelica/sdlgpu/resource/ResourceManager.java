@@ -1206,6 +1206,11 @@ public final class ResourceManager {
     private final AtomicInteger persistentDirtyCount = new AtomicInteger();
 
     public boolean hasDirtyPersistentRegions() { return persistentDirtyCount.get() != 0; }
+
+    public void awaitTextureUpload(long textureHandle) {
+        final TransferThread tt = transferThread;
+        if (tt != null) tt.awaitTextureUpload(textureHandle);
+    }
     public void trackPersistentDirty() { persistentDirtyCount.incrementAndGet(); }
     public void clearPersistentDirty() { persistentDirtyCount.decrementAndGet(); }
 

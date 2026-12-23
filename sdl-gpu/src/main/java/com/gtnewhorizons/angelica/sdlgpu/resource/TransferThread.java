@@ -22,6 +22,7 @@ import com.gtnewhorizons.angelica.sdlgpu.device.Submits;
 import com.gtnewhorizons.angelica.sdlgpu.device.GpuDeviceLostException;
 import com.gtnewhorizons.angelica.sdlgpu.resource.ResourceManager;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import org.lwjgl.system.MemoryUtil;
 
 import static org.lwjgl.sdl.SDLGPU.*;
@@ -51,7 +52,8 @@ public final class TransferThread {
     private volatile long flushRequestedSeq;
     private volatile boolean shutdown;
     private volatile boolean parked;
-    private volatile boolean largeTexturePending;
+    private final Long2LongOpenHashMap pendingLargeTextures = new Long2LongOpenHashMap();
+    private volatile int pendingLargeTextureCount;
     private volatile long unparksSent;
     private volatile long unparksElided;
     private long lastUnparksSent;
@@ -106,10 +108,21 @@ public final class TransferThread {
 
     public long getSubmittedSeq() { return submittedSeq; }
 
-    public boolean hasLargeTexturePending() { return largeTexturePending; }
+    public boolean hasLargeTexturePending() {
+        return pendingLargeTextureCount != 0;
+    }
+
+    public void awaitTextureUpload(long textureHandle) {
+        if (pendingLargeTextureCount == 0) return;
+        final long seq;
+        synchronized (pendingLargeTextures) { seq = pendingLargeTextures.get(textureHandle); }
+        if (seq > submittedSeq) awaitSubmittedUpTo(seq);
+    }
 
     public void enqueue(DeferredUpload upload) {
-        if (upload instanceof TextureRegionUpload tr && tr.size >= 1_000_000L) largeTexturePending = true;
+        if (upload instanceof TextureRegionUpload tr && tr.size >= 1_000_000L) {
+            synchronized (pendingLargeTextures) { pendingLargeTextures.put(tr.texHandle, tr.seq); pendingLargeTextureCount = pendingLargeTextures.size(); }
+        }
         synchronized (queue) { queue.addLast(upload); }
         if (shouldWakeOnEnqueue(upload.seq())) wake();
     }
@@ -415,10 +428,12 @@ public final class TransferThread {
 
     private void recordTextureUpload(long transferBuffer, long texHandle, int x, int y, int w, int h, int level, long size, long seq) {
         if (transferBuffer == 0) {
+            dropPendingLargeTexture(texHandle);
             retireSeq(seq);
             return;
         }
         if (texHandle == 0) {
+            dropPendingLargeTexture(texHandle);
             if (!warnedNullTextureUpload) {
                 warnedNullTextureUpload = true;
                 LOG.warn("Deferred texture upload with no destination texture; dropped (level={} {}x{} at {},{})", level, w, h, x, y);
@@ -428,6 +443,7 @@ public final class TransferThread {
             return;
         }
         if (!ensureOpenCB()) {
+            dropPendingLargeTexture(texHandle);
             resourceManager.returnTransferBufferThreadSafe(transferBuffer, size);
             retireSeq(seq);
             return;
@@ -443,6 +459,15 @@ public final class TransferThread {
         pendingReturnSizes.add(size);
     }
 
+    private void dropPendingLargeTexture(long textureHandle) {
+        synchronized (pendingLargeTextures) {
+            if (pendingLargeTextures.containsKey(textureHandle)) {
+                pendingLargeTextures.remove(textureHandle);
+                pendingLargeTextureCount = pendingLargeTextures.size();
+            }
+        }
+    }
+
     private void flushOpenCB() {
         if (openCB == 0) return;
 
@@ -452,6 +477,13 @@ public final class TransferThread {
         }
 
         publishSubmittedSeq();
+        synchronized (pendingLargeTextures) {
+            final var it = pendingLargeTextures.long2LongEntrySet().iterator();
+            while (it.hasNext()) {
+                if (it.next().getLongValue() <= submittedSeq) it.remove();
+            }
+            pendingLargeTextureCount = pendingLargeTextures.size();
+        }
 
         for (int i = 0, n = pendingReturnHandles.size(); i < n; i++) {
             resourceManager.returnTransferBufferThreadSafe(pendingReturnHandles.getLong(i), pendingReturnSizes.getLong(i));
@@ -459,7 +491,6 @@ public final class TransferThread {
         pendingReturnHandles.clear();
         pendingReturnSizes.clear();
 
-        largeTexturePending = false;
         pendingFrameUploads += openCount;
         pendingFrameBytes += openBytes;
         pendingFrameCBSubmits++;
