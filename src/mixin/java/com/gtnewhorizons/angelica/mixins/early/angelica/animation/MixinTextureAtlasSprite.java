@@ -23,6 +23,8 @@ public abstract class MixinTextureAtlasSprite implements IPatchedTextureAtlasSpr
     @Shadow public abstract void updateAnimation();
 
     @Unique private boolean angelica$isActive = false;
+    @Unique private int angelica$cachedFrameTime = -1;
+    @Unique private int angelica$cachedFrameCount = -1;
 
     @Override
     public void angelica$markNeedsAnimationUpdate() {
@@ -59,6 +61,7 @@ public abstract class MixinTextureAtlasSprite implements IPatchedTextureAtlasSpr
         if (animationMetadata == null || framesTextureData == null) return false;
         if (!onlyVisible || angelica$needsAnimationUpdate()) {
             updateAnimation();
+            angelica$refreshFrameCache();
             return true;
         }
         angelica$advanceFramesDryRun();
@@ -68,13 +71,23 @@ public abstract class MixinTextureAtlasSprite implements IPatchedTextureAtlasSpr
     @Unique
     private void angelica$advanceFramesDryRun() {
         if (animationMetadata == null || framesTextureData == null) return;
-
-        tickCounter++;
-        if (tickCounter >= animationMetadata.getFrameTimeSingle(frameCounter)) {
-            int j = this.animationMetadata.getFrameCount() == 0 ? framesTextureData.size()
-                    : this.animationMetadata.getFrameCount();
-            this.frameCounter = (this.frameCounter + 1) % j;
-            this.tickCounter = 0;
+        if (angelica$cachedFrameTime < 0 || angelica$cachedFrameCount <= 0) {
+            angelica$refreshFrameCache();
         }
+
+        tickCounter += angelica$cachedFrameTime;
+        if (tickCounter >= angelica$cachedFrameTime) {
+            this.frameCounter = (this.frameCounter + 1) % angelica$cachedFrameCount;
+            this.tickCounter = 0;
+            angelica$refreshFrameCache();
+        }
+    }
+
+    @Unique
+    private void angelica$refreshFrameCache() {
+        if (animationMetadata == null || framesTextureData == null) return;
+        this.angelica$cachedFrameCount = this.animationMetadata.getFrameCount() == 0 ? framesTextureData.size()
+                : this.animationMetadata.getFrameCount();
+        this.angelica$cachedFrameTime = this.animationMetadata.getFrameTimeSingle(this.frameCounter);
     }
 }

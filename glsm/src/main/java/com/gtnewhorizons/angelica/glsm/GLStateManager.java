@@ -156,11 +156,11 @@ public class GLStateManager {
     static GLContextState[] drawableContextStates = new GLContextState[0];
 
     public static GLContextState ctx() {
+        if (!workerContextsActive) return primaryContext();
         if (Thread.currentThread() == MainThread) {
             final GLContextState c = mainCtx;
             return c != null ? c : (mainCtx = primaryContext());
         }
-        if (!workerContextsActive) return primaryContext();
         final GLContextState st = tlWorkerContext.get();
         return st != null ? st : primaryContext();
     }
