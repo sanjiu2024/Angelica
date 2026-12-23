@@ -129,10 +129,10 @@ public class AngelicaConfig {
     @Config.DefaultBoolean(true)
     public static boolean hudCachingActive;
 
-    @Config.Comment("The amount of frames to wait before updating the HUD elements. [Experimental]")
-    @Config.DefaultInt(20)
+    @Config.Comment("The amount of frames to wait before updating the HUD elements. [Experimental] Lower = fewer low-frame spikes")
+    @Config.DefaultInt(5)
     @Config.RangeInt(min = 1, max = 60)
-    public static int hudCachingFPS = 20;
+    public static int hudCachingFPS = 5;
 
     @Config.Comment("Batch drawScreen fonts")
     @Config.DefaultBoolean(true)
