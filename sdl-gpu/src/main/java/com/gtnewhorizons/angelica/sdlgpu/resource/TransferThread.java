@@ -51,7 +51,6 @@ public final class TransferThread {
     private volatile long flushRequestedSeq;
     private volatile boolean shutdown;
     private volatile boolean parked;
-    private volatile boolean largeTexturePending;
     private volatile long unparksSent;
     private volatile long unparksElided;
     private long lastUnparksSent;
@@ -106,10 +105,7 @@ public final class TransferThread {
 
     public long getSubmittedSeq() { return submittedSeq; }
 
-    public boolean hasLargeTexturePending() { return largeTexturePending; }
-
     public void enqueue(DeferredUpload upload) {
-        if (upload instanceof TextureRegionUpload tr && tr.size >= 1_000_000L) largeTexturePending = true;
         synchronized (queue) { queue.addLast(upload); }
         if (shouldWakeOnEnqueue(upload.seq())) wake();
     }
@@ -182,22 +178,15 @@ public final class TransferThread {
     }
 
     public void awaitSubmittedUpTo(long seq) {
-        tryAwaitSubmittedUpTo(seq, Long.MAX_VALUE);
-    }
-
-    public boolean tryAwaitSubmittedUpTo(long seq, long timeoutNs) {
-        if (submittedSeq >= seq) return true;
+        if (submittedSeq >= seq) return;
         if (seq > flushRequestedSeq) flushRequestedSeq = seq;
         LockSupport.unpark(thread);
         final long startNs = System.nanoTime();
-        final long deadline = startNs + timeoutNs;
         if (!spinUntilSubmitted(seq)) {
             synchronized (submittedLock) {
                 while (submittedSeq < seq) {
-                    final long remaining = deadline - System.nanoTime();
-                    if (remaining <= 0) break;
                     try {
-                        submittedLock.wait(Math.max(1L, remaining / 1_000_000L));
+                        submittedLock.wait();
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                         break;
@@ -214,7 +203,6 @@ public final class TransferThread {
         if (waitNs > maxWaitNs) maxWaitNs = waitNs;
         pendingFrameWaitNanos += waitNs;
         DebugCounters.TRANSFER_WAIT_NANOS.add(waitNs);
-        return submittedSeq >= seq;
     }
 
     private boolean spinUntilSubmitted(long seq) {
@@ -467,7 +455,6 @@ public final class TransferThread {
         pendingReturnHandles.clear();
         pendingReturnSizes.clear();
 
-        largeTexturePending = false;
         pendingFrameUploads += openCount;
         pendingFrameBytes += openBytes;
         pendingFrameCBSubmits++;
