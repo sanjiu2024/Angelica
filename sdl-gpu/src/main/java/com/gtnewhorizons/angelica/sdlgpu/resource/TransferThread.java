@@ -182,15 +182,22 @@ public final class TransferThread {
     }
 
     public void awaitSubmittedUpTo(long seq) {
-        if (submittedSeq >= seq) return;
+        tryAwaitSubmittedUpTo(seq, Long.MAX_VALUE);
+    }
+
+    public boolean tryAwaitSubmittedUpTo(long seq, long timeoutNs) {
+        if (submittedSeq >= seq) return true;
         if (seq > flushRequestedSeq) flushRequestedSeq = seq;
         LockSupport.unpark(thread);
         final long startNs = System.nanoTime();
+        final long deadline = startNs + timeoutNs;
         if (!spinUntilSubmitted(seq)) {
             synchronized (submittedLock) {
                 while (submittedSeq < seq) {
+                    final long remaining = deadline - System.nanoTime();
+                    if (remaining <= 0) break;
                     try {
-                        submittedLock.wait();
+                        submittedLock.wait(Math.max(1L, remaining / 1_000_000L));
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                         break;
@@ -207,6 +214,7 @@ public final class TransferThread {
         if (waitNs > maxWaitNs) maxWaitNs = waitNs;
         pendingFrameWaitNanos += waitNs;
         DebugCounters.TRANSFER_WAIT_NANOS.add(waitNs);
+        return submittedSeq >= seq;
     }
 
     private boolean spinUntilSubmitted(long seq) {
