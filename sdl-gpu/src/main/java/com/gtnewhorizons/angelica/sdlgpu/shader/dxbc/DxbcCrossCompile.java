@@ -52,14 +52,49 @@ public final class DxbcCrossCompile {
         final String hlsl = compileToHlsl(spirv, glShaderType);
         if (dumpId >= 0) CrossCompileUtil.dumpText(hlsl, dumpId, glShaderType, "hlsl");
 
-        final ByteBuffer hlslNative = memUTF8(hlsl, false);
-        try {
-            final ByteBuffer dxbc = D3DCompiler.compile(memAddress(hlslNative), hlslNative.remaining(), "main", target, D3DCompiler.D3DCOMPILE_OPTIMIZATION_LEVEL3 | D3DCompiler.D3DCOMPILE_ENABLE_STRICTNESS, 0);
-            if (dumpId >= 0) CrossCompileUtil.dumpBytes(dxbc, dumpId, glShaderType, "dxbc");
-            return new Output(dxbc, "main");
-        } finally {
-            MemoryUtil.memFree(hlslNative);
+        final ByteBuffer dxbc = compileWithFallback(hlsl, target);
+        if (dumpId >= 0) CrossCompileUtil.dumpBytes(dxbc, dumpId, glShaderType, "dxbc");
+        return new Output(dxbc, "main");
+    }
+
+    private static ByteBuffer compileWithFallback(String hlsl, String target) {
+        final int flags = D3DCompiler.D3DCOMPILE_OPTIMIZATION_LEVEL1 | D3DCompiler.D3DCOMPILE_ENABLE_STRICTNESS | D3DCompiler.D3DCOMPILE_PREFER_FLOW_CONTROL;
+        String source = hlsl;
+        for (int attempt = 0; attempt < 16; attempt++) {
+            final ByteBuffer nativeSource = memUTF8(source, false);
+            try {
+                return D3DCompiler.compile(memAddress(nativeSource), nativeSource.remaining(), "main", target, flags, 0);
+            } catch (RuntimeException failure) {
+                final int line = unrollErrorLine(failure.getMessage());
+                if (line <= 0) throw failure;
+                final String patched = addLoopAttribute(source, line);
+                if (patched == null || patched.equals(source)) throw failure;
+                LOG.warn("D3DCompile loop unroll error at {}:{}; retrying with [loop]", target, line);
+                source = patched;
+            } finally {
+                MemoryUtil.memFree(nativeSource);
+            }
         }
+        throw new IllegalStateException("D3DCompile failed after 16 loop-attribute retries for " + target);
+    }
+
+    private static int unrollErrorLine(String message) {
+        if (message == null) return -1;
+        final java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("[(]([0-9]+),[0-9]+-[0-9]+[)]: error X3511").matcher(message);
+        return matcher.find() ? Integer.parseInt(matcher.group(1)) : -1;
+    }
+
+    private static String addLoopAttribute(String source, int line) {
+        final String[] lines = source.split("\n", -1);
+        if (line < 1 || line > lines.length) return null;
+        final String original = lines[line - 1];
+        if (original.contains("[loop]")) return null;
+        final int indentEnd = original.length() - original.stripLeading().length();
+        final String indent = original.substring(0, indentEnd);
+        final String trimmed = original.substring(indentEnd);
+        if (!(trimmed.startsWith("for") || trimmed.startsWith("while") || trimmed.startsWith("do"))) return null;
+        lines[line - 1] = indent + "[loop] " + trimmed;
+        return String.join("\n", lines);
     }
 
     static String compileToHlsl(ByteBuffer spirv, int glShaderType) {

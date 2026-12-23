@@ -509,6 +509,7 @@ public enum Mixins implements IMixins {
             , "celeritas.terrain.MixinRenderBlockFluid_HiddenFluidTops"
             , "celeritas.threading.MixinForgeHooksClient"
             , "celeritas.threading.MixinChunkJobTyped"
+            , "celeritas.threading.MixinChunkBuilder"
             , "celeritas.terrain.MixinChunk"
             , "celeritas.terrain.MixinWorldClient_WorkerAccess"
             , "celeritas.terrain.MixinWorld_WorkerMutationGuard"

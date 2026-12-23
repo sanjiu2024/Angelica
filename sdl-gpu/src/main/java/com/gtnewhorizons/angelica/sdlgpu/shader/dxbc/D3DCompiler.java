@@ -14,6 +14,10 @@ import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.lwjgl.system.APIUtil.apiGetFunctionAddress;
 import static org.lwjgl.system.MemoryStack.stackPush;
@@ -40,6 +44,9 @@ public final class D3DCompiler {
     private static final long D3D_COMPILE_ADDR = apiGetFunctionAddress(D3DCOMPILER, "D3DCompile");
 
     public static final int D3DCOMPILE_ENABLE_STRICTNESS = 0x800;
+    public static final int D3DCOMPILE_PREFER_FLOW_CONTROL = 0x400;
+    public static final int D3DCOMPILE_SKIP_OPTIMIZATION = 0x4;
+    public static final int D3DCOMPILE_OPTIMIZATION_LEVEL1 = 0x0;
     public static final int D3DCOMPILE_OPTIMIZATION_LEVEL3 = 0xC000;
 
     private static final FFICIF CIF;
@@ -77,7 +84,28 @@ public final class D3DCompiler {
         }
     }
 
+    private static final ExecutorService COMPILE_EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
+        final Thread thread = new Thread(null, runnable, "Angelica-D3DCompile", 32L * 1024L * 1024L);
+        thread.setDaemon(true);
+        return thread;
+    });
+
     public static ByteBuffer compile(long srcAddr, int srcLen, String entry, String target, int flags1, int flags2) {
+        final Future<ByteBuffer> future = COMPILE_EXECUTOR.submit(() -> compileOnCurrentThread(srcAddr, srcLen, entry, target, flags1, flags2));
+        try {
+            return future.get();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("D3DCompile interrupted", interrupted);
+        } catch (ExecutionException failed) {
+            final Throwable cause = failed.getCause();
+            if (cause instanceof RuntimeException runtime) throw runtime;
+            if (cause instanceof Error error) throw error;
+            throw new RuntimeException(cause);
+        }
+    }
+
+    private static ByteBuffer compileOnCurrentThread(long srcAddr, int srcLen, String entry, String target, int flags1, int flags2) {
         try (MemoryStack stack = stackPush()) {
             final ByteBuffer entryBuf = stack.ASCII(entry);
             final ByteBuffer targetBuf = stack.ASCII(target);

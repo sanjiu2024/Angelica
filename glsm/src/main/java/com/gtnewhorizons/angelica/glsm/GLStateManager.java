@@ -252,7 +252,7 @@ public class GLStateManager {
     }
 
     // Thread Checking - must be early in static init order so isMainThread() works for state initialization
-    @Getter static final Thread MainThread = Thread.currentThread();
+    @Getter static volatile Thread MainThread = Thread.currentThread();
 
     public static boolean isMainThread() {
         return Thread.currentThread() == MainThread;
@@ -624,6 +624,8 @@ public class GLStateManager {
         if (splashComplete) return;
         LOGGER.info("Splash complete (source={}, thread={})", source, Thread.currentThread().getName());
         splashComplete = true;
+        MainThread = Thread.currentThread();
+        mainCtx = primaryContext();
         stateSeedPending = true;
         drawableGLHolder = null;
         drawableGL = null;
