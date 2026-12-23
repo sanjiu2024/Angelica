@@ -1261,7 +1261,8 @@ public final class ShaderManager {
     private record CrossCompiled(int targetFormat, ByteBuffer code, String entrypoint, boolean ownsCode) {}
 
     private CrossCompiled crossCompile(ByteBuffer spirv, int glShaderType) {
-        if (Boolean.getBoolean("angelica.sdlgpu.dxil") && device.supportsDxil()
+        if ((Boolean.getBoolean("angelica.sdlgpu.dxil") || !Boolean.getBoolean("angelica.sdlgpu.dxil.disable"))
+            && device.supportsDxil()
             && com.gtnewhorizons.angelica.sdlgpu.shader.dxil.DxcCompiler.isAvailable()) {
             try {
                 final CrossCompileCache.Output out = com.gtnewhorizons.angelica.sdlgpu.shader.dxil.DxilCrossCompile.compile(spirv, glShaderType);
