@@ -195,6 +195,11 @@ public final class TransferThread {
             }
         }
         final long waitNs = System.nanoTime() - startNs;
+        if (Boolean.getBoolean("angelica.debug.framePacing") && waitNs > 5_000_000L) {
+            final int q;
+            synchronized (queue) { q = queue.size(); }
+            LOG.info("upload wait {}ms seqGap={} queue={} openBytes={} openCount={}", waitNs / 1_000_000.0, seq - submittedSeq, q, openBytes, openCount);
+        }
         if (waitNs > maxWaitNs) maxWaitNs = waitNs;
         pendingFrameWaitNanos += waitNs;
         DebugCounters.TRANSFER_WAIT_NANOS.add(waitNs);

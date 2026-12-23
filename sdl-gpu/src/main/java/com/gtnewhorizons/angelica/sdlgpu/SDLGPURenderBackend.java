@@ -24,6 +24,7 @@ import com.gtnewhorizons.angelica.glsm.texture.TextureInfo;
 import com.gtnewhorizons.angelica.glsm.texture.TextureInfoCache;
 import com.gtnewhorizons.angelica.glsm.texture.TextureStaging;
 import com.gtnewhorizons.angelica.sdlgpu.compute.ComputeBinder;
+import com.gtnewhorizons.angelica.sdlgpu.debug.FramePacingProbe;
 import com.gtnewhorizons.angelica.sdlgpu.device.Device;
 import com.gtnewhorizons.angelica.sdlgpu.device.SDLDrawable;
 import com.gtnewhorizons.angelica.sdlgpu.device.Submits;
@@ -781,6 +782,7 @@ public class SDLGPURenderBackend extends RenderBackend {
 
     @Override public void onFrameEnd() {
         if (shutdown) return;
+        final long probeStart = System.nanoTime();
         endFrameUploadFlushNoWait();
         requestUploadFlush();
 
@@ -795,11 +797,13 @@ public class SDLGPURenderBackend extends RenderBackend {
 
         if (f.frameActive) fboClearTracker.materializeAllPendingClears(s());
         awaitUploadFlush();
+        final long probeAfterUpload = System.nanoTime();
         if (SystemProperties.FFP_TRACE) ffpTrace.frameEnd(f);
         final long frameSync = f.frameActive && f.syncRequested ? fenceTracker.fenceSync() : 0L;
         f.syncRequested = false;
         frameManager.endFrame();
         frameManager.presentFinalTarget();
+        final long probeAfterPresent = System.nanoTime();
         fenceTracker.resolvePendingFences();
         device.fenceReleaser().drain();
         if (frameSync != 0L) {
@@ -812,6 +816,7 @@ public class SDLGPURenderBackend extends RenderBackend {
         }
         resourceManager.flushDeferredReleases();
         resourceManager.recycleGpuBufferPool(frameManager.getFrameNumber());
+        FramePacingProbe.onFrame(probeAfterUpload - probeStart, probeAfterPresent - probeAfterUpload, System.nanoTime() - probeStart);
     }
 
     @Override public void onPreSwapchainInvalidatingChange(Object change) {

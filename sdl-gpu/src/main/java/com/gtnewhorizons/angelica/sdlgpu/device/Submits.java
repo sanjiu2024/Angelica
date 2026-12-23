@@ -10,6 +10,9 @@ import static org.lwjgl.sdl.SDLGPU.SDL_WaitForGPUIdle;
 public final class Submits {
     private static final Object LOCK = new Object();
     private static volatile boolean fenceWorkaround;
+    private static volatile boolean lockEnabled = true;
+
+    public static void setLockEnabled(boolean value) { lockEnabled = value; }
 
     private Submits() {}
 
@@ -22,12 +25,14 @@ public final class Submits {
     }
 
     public static boolean submit(long commandBuffer) {
+        if (!fenceWorkaround && !lockEnabled) return SDL_SubmitGPUCommandBuffer(commandBuffer);
         synchronized (LOCK) {
             return SDL_SubmitGPUCommandBuffer(commandBuffer);
         }
     }
 
     public static long submitAndAcquireFence(long commandBuffer) {
+        if (!fenceWorkaround && !lockEnabled) return SDL_SubmitGPUCommandBufferAndAcquireFence(commandBuffer);
         synchronized (LOCK) {
             return SDL_SubmitGPUCommandBufferAndAcquireFence(commandBuffer);
         }
