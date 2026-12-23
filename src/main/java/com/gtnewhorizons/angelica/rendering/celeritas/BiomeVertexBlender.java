@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
-import org.embeddedt.embeddium.api.util.ColorMixer;
 
 import java.nio.ByteOrder;
 
@@ -214,9 +213,9 @@ public final class BiomeVertexBlender {
         final int c01 = cache.getColor(type, ix, iy, iz + 1);
         final int c10 = cache.getColor(type, ix + 1, iy, iz);
         final int c11 = cache.getColor(type, ix + 1, iy, iz + 1);
-        final int z0 = c00 == c01 ? c00 : ColorMixer.mix(c01, c00, (float) (z - iz));
-        final int z1 = c10 == c11 ? c10 : ColorMixer.mix(c11, c10, (float) (z - iz));
-        return z0 == z1 ? z0 : ColorMixer.mix(z1, z0, (float) (x - ix));
+        final int z0 = c00 == c01 ? c00 : BiomeColorMix.mix(c01, c00, (float) (z - iz));
+        final int z1 = c10 == c11 ? c10 : BiomeColorMix.mix(c11, c10, (float) (z - iz));
+        return z0 == z1 ? z0 : BiomeColorMix.mix(z1, z0, (float) (x - ix));
     }
 
     static int multiply(int abgr, int rgb) {

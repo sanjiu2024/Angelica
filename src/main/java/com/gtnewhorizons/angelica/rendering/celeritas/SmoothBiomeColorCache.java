@@ -4,7 +4,6 @@ import com.gtnewhorizons.angelica.proxy.ClientProxy;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.gen.NoiseGeneratorPerlin;
-import org.embeddedt.embeddium.api.util.ColorMixer;
 import org.embeddedt.embeddium.impl.biome.BiomeColorCache;
 import org.embeddedt.embeddium.impl.util.color.BoxBlur;
 import org.embeddedt.embeddium.impl.util.position.SectionPos;
@@ -134,9 +133,9 @@ public class SmoothBiomeColorCache extends BiomeColorCache<BiomeGenBase, SmoothB
         final int[] colors = slice.colors();
         final int c00 = colors[z0 + x0], c01 = colors[z1 + x0];
         final int c10 = colors[z0 + x1], c11 = colors[z1 + x1];
-        final int a = c00 == c01 ? c00 : ColorMixer.mix(c01, c00, (float) (z - iz));
-        final int b = c10 == c11 ? c10 : ColorMixer.mix(c11, c10, (float) (z - iz));
-        return a == b ? a : ColorMixer.mix(b, a, (float) (x - ix));
+        final int a = c00 == c01 ? c00 : BiomeColorMix.mix(c01, c00, (float) (z - iz));
+        final int b = c10 == c11 ? c10 : BiomeColorMix.mix(c11, c10, (float) (z - iz));
+        return a == b ? a : BiomeColorMix.mix(b, a, (float) (x - ix));
     }
 
     private void populate(ColorType type, int ry, Slice slice) {
