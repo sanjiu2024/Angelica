@@ -4,6 +4,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -104,6 +105,8 @@ public final class DxcCompiler {
             final List<Path> candidates = new ArrayList<>();
             final String explicit = System.getProperty("angelica.dxc.path");
             if (explicit != null && !explicit.isBlank()) candidates.add(Paths.get(explicit));
+            final Path bundled = bundledDxc();
+            if (bundled != null) candidates.add(bundled);
             final String cwd = Paths.get("").toAbsolutePath().toString();
             candidates.add(Paths.get(cwd, "dxc", "bin", "x64", "dxc.exe"));
             candidates.add(Paths.get(cwd, "dxc", "x64", "dxc.exe"));
@@ -118,6 +121,28 @@ public final class DxcCompiler {
             located = true;
             if (dxcPath == null) LOG.warn("Native DXIL requested but dxc.exe was not found; set -Dangelica.dxc.path");
             return dxcPath;
+        }
+    }
+
+    private static Path bundledDxc() {
+        try {
+            if (DxcCompiler.class.getResource("/assets/angelica/dxc/dxc.exe") == null) return null;
+            final Path dir = Paths.get(System.getProperty("angelica.nativeDx.cache", "angelica/native-dx-cache"), "dxc").toAbsolutePath();
+            final Path exe = dir.resolve("dxc.exe");
+            if (Files.isRegularFile(exe)) return exe;
+            Files.createDirectories(dir);
+            final String[] files = {"dxc.exe", "dxcompiler.dll", "dxil.dll", "LICENCE-MIT.txt", "LICENSE-LLVM.txt", "LICENSE-MS.txt"};
+            for (String name : files) {
+                try (InputStream in = DxcCompiler.class.getResourceAsStream("/assets/angelica/dxc/" + name)) {
+                    if (in == null) continue;
+                    Files.copy(in, dir.resolve(name), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+            exe.toFile().setExecutable(true);
+            return exe;
+        } catch (IOException e) {
+            LOG.warn("Failed to extract bundled dxc", e);
+            return null;
         }
     }
 
