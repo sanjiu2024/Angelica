@@ -28,6 +28,16 @@ import java.util.jar.JarFile;
 public final class AngelicaClassPreloader {
     private static final Logger LOG = LogManager.getLogger("Angelica-Preloader");
 
+    private static final String[] CRITICAL_CLASSES = {
+        "com.gtnewhorizons.angelica.glsm.ffp.WeatherQuadMesh",
+        "com.gtnewhorizons.angelica.rendering.particles.ParticleQuadDecoder",
+        "com.gtnewhorizons.angelica.rendering.particles.ParticleInstancer",
+        "com.gtnewhorizons.angelica.rendering.celeritas.SmoothBiomeColorCache",
+        "com.gtnewhorizons.angelica.rendering.celeritas.BiomeVertexBlender",
+        "com.gtnewhorizons.angelica.rendering.celeritas.CeleritasWorldRenderer",
+        "com.gtnewhorizons.angelica.rendering.celeritas.AngelicaChunkBuilderMeshingTask"
+    };
+
     private AngelicaClassPreloader() {}
 
     public static void preload() {
@@ -48,7 +58,16 @@ public final class AngelicaClassPreloader {
                     LOG.debug("Angelica preload skip {}: {}", name, e.toString());
                 }
             }
-            LOG.info("Angelica class preload complete: {}/{} classes", loaded, names.size());
+            for (String critical : CRITICAL_CLASSES) {
+                if (names.contains(critical)) continue;
+                try {
+                    Class.forName(critical, false, AngelicaClassPreloader.class.getClassLoader());
+                    loaded++;
+                } catch (ClassNotFoundException | LinkageError | RuntimeException e) {
+                    LOG.warn("Angelica critical class preload failed: {}", critical, e);
+                }
+            }
+            LOG.info("Angelica class preload complete: {}/{} classes (critical forced)", loaded, names.size());
         } catch (Exception e) {
             LOG.warn("Angelica class preload failed; worker-thread lazy loads may still race", e);
         }
