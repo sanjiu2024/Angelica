@@ -126,7 +126,7 @@ public class AngelicaConfig {
     public static boolean enableHudCachingEventTransformer;
 
     @Config.Comment("Enable HUD Caching at runtime. Requires enableHudCaching to be on at startup. [Semi-stable]")
-    @Config.DefaultBoolean(false)
+    @Config.DefaultBoolean(true)
     public static boolean hudCachingActive;
 
     @Config.Comment("The amount of frames to wait before updating the HUD elements. [Experimental]")

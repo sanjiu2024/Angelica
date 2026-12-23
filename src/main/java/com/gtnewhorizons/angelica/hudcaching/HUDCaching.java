@@ -27,6 +27,7 @@ import com.gtnewhorizons.angelica.mixins.interfaces.GuiIngameForgeAccessor;
 import com.gtnewhorizons.angelica.mixins.interfaces.RenderGameOverlayEventAccessor;
 import com.gtnewhorizons.angelica.render.PanoramaRenderer;
 import com.kentington.thaumichorizons.common.ThaumicHorizons;
+import net.coderbot.iris.Iris;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiIngame;
 import net.minecraft.client.gui.ScaledResolution;
@@ -165,7 +166,7 @@ public class HUDCaching {
         GLSMTextures.glActiveTexture(GL13.GL_TEXTURE0);
         GLSMTextures.enableTexture();
 
-        if (!AngelicaConfig.hudCachingActive || mc.displayWidth < 16 || mc.displayHeight < 16) {
+        if (!AngelicaConfig.hudCachingActive || (Iris.enabled && Iris.getCurrentPack().isPresent()) || mc.displayWidth < 16 || mc.displayHeight < 16) {
             ingame.renderGameOverlay(partialTicks, hasScreen, mouseX, mouseY);
             ClientEvent.post(ClientEventType.POST_RENDER_HUD, renderer, partialTicks);
             return;
