@@ -97,7 +97,7 @@ public final class DxbcCrossCompile {
         return String.join("\n", lines);
     }
 
-    static String compileToHlsl(ByteBuffer spirv, int glShaderType) {
+    public static String compileToHlsl(ByteBuffer spirv, int glShaderType) {
         final boolean isCompute = (glShaderType == GL43.GL_COMPUTE_SHADER);
         try (MemoryStack stack = stackPush()) {
             final PointerBuffer pContext = stack.pointers(0);

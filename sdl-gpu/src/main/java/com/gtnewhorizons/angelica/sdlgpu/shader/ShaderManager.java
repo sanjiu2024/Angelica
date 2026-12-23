@@ -1261,6 +1261,15 @@ public final class ShaderManager {
     private record CrossCompiled(int targetFormat, ByteBuffer code, String entrypoint, boolean ownsCode) {}
 
     private CrossCompiled crossCompile(ByteBuffer spirv, int glShaderType) {
+        if (Boolean.getBoolean("angelica.sdlgpu.dxil") && device.supportsDxil()
+            && com.gtnewhorizons.angelica.sdlgpu.shader.dxil.DxcCompiler.isAvailable()) {
+            try {
+                final CrossCompileCache.Output out = com.gtnewhorizons.angelica.sdlgpu.shader.dxil.DxilCrossCompile.compile(spirv, glShaderType);
+                return new CrossCompiled(SDL_GPU_SHADERFORMAT_DXIL, out.code(), out.entrypoint(), true);
+            } catch (RuntimeException failure) {
+                LOG.warn("Native DXIL compile failed; falling back to the default shader format", failure);
+            }
+        }
         if (device.supportsSpirv()) {
             return new CrossCompiled(SDL_GPU_SHADERFORMAT_SPIRV, spirv, "main", false);
         }
