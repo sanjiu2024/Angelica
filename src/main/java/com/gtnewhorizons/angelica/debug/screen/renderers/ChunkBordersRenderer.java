@@ -18,7 +18,7 @@ final class ChunkBordersRenderer implements DebugWorldRenderer {
 
     @Override
     public int minIntervalMillis() {
-        return 0;
+        return 250;
     }
 
     @Override
