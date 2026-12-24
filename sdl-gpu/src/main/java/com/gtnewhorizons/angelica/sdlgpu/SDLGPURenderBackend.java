@@ -773,7 +773,7 @@ public class SDLGPURenderBackend extends RenderBackend {
         final ContextState st = s();
         if (transferThread != null && st.frameHighestEnqueuedSeq > transferThread.getSubmittedSeq()) {
             if (transferThread.hasLargeTexturePending()) return;
-            transferThread.awaitSubmittedUpTo(st.frameHighestEnqueuedSeq);
+            transferThread.tryAwaitSubmittedUpTo(st.frameHighestEnqueuedSeq, 2_000_000L);
         }
     }
 
