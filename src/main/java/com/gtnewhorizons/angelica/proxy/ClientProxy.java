@@ -377,7 +377,7 @@ public final class ClientProxy extends CommonProxy {
             mc.displayGuiScreen(gui);
             fb = new Framebuffer(mc.displayWidth, mc.displayHeight, true);
             fb.bindFramebuffer(true);
-            for (int i = 0; i < 3; i++) gui.drawScreen(0, 0, 0);
+            for (int i = 0; i < 3; i++) gui.drawScreen(sr.getScaledWidth() / 2, sr.getScaledHeight() / 2, 0);
             fb.unbindFramebuffer();
             fb.deleteFramebuffer();
             fb = null;
