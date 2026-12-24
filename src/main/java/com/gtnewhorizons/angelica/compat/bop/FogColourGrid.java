@@ -23,10 +23,10 @@ public final class FogColourGrid {
     private int interiorY;
     private int interiorZ;
     private int interiorDistance;
-    private float interiorR;
-    private float interiorG;
-    private float interiorB;
-    private float interiorWeight;
+    private int interiorR;
+    private int interiorG;
+    private int interiorB;
+    private int interiorWeight;
 
     private FogColourGrid() {
         reset();
@@ -58,17 +58,19 @@ public final class FogColourGrid {
 
     static void accumulateInterior(World world, int x, int y, int z, int distance, float[] out) {
         INSTANCE.useWorld(world);
-        if (!INSTANCE.interiorValid || INSTANCE.interiorX != x || INSTANCE.interiorY != y || INSTANCE.interiorZ != z || INSTANCE.interiorDistance != distance) {
+        if (!INSTANCE.interiorValid || INSTANCE.interiorY != y || INSTANCE.interiorDistance != distance) {
             INSTANCE.rebuildInterior(world, x, y, z, distance);
+        } else if (INSTANCE.interiorX != x || INSTANCE.interiorZ != z) {
+            INSTANCE.shiftInterior(world, x, y, z, distance);
         }
-        out[0] = INSTANCE.interiorR;
-        out[1] = INSTANCE.interiorG;
-        out[2] = INSTANCE.interiorB;
-        out[3] = INSTANCE.interiorWeight;
+        out[0] = (float) INSTANCE.interiorR;
+        out[1] = (float) INSTANCE.interiorG;
+        out[2] = (float) INSTANCE.interiorB;
+        out[3] = (float) INSTANCE.interiorWeight;
     }
 
     private void rebuildInterior(World world, int playerX, int playerY, int playerZ, int distance) {
-        float r = 0, g = 0, b = 0, weight = 0;
+        int r = 0, g = 0, b = 0, weight = 0;
         boolean cacheable = true;
         interiorValid = false;
         for (int x = -distance + 1; x <= distance - 1; ++x) {
@@ -91,6 +93,104 @@ public final class FogColourGrid {
         interiorZ = playerZ;
         interiorDistance = distance;
         interiorValid = cacheable;
+    }
+
+    /** Move the interior square by one block at a time; only the entering/leaving rows or columns are sampled. */
+    private void shiftInterior(World world, int targetX, int targetY, int targetZ, int distance) {
+        boolean cacheable = true;
+        while (interiorX != targetX) {
+            final int dir = targetX > interiorX ? 1 : -1;
+            final int removeX = dir > 0 ? interiorX - distance + 1 : interiorX + distance - 1;
+            cacheable &= subtractLineX(world, removeX, interiorZ, targetY, distance);
+            interiorX += dir;
+            final int addX = dir > 0 ? interiorX + distance - 1 : interiorX - distance + 1;
+            cacheable &= addLineX(world, addX, interiorZ, targetY, distance);
+        }
+        while (interiorZ != targetZ) {
+            final int dir = targetZ > interiorZ ? 1 : -1;
+            final int removeZ = dir > 0 ? interiorZ - distance + 1 : interiorZ + distance - 1;
+            cacheable &= subtractLineZ(world, removeZ, interiorX, targetY, distance);
+            interiorZ += dir;
+            final int addZ = dir > 0 ? interiorZ + distance - 1 : interiorZ - distance + 1;
+            cacheable &= addLineZ(world, addZ, interiorX, targetY, distance);
+        }
+        interiorValid = cacheable;
+    }
+
+    private boolean subtractLineX(World world, int x, int centerZ, int y, int distance) {
+        int r = 0, g = 0, b = 0, weight = 0;
+        boolean cacheable = true;
+        for (int z = centerZ - distance + 1; z <= centerZ + distance - 1; ++z) {
+            final int color = lookup(world, x, y, z);
+            cacheable &= lastCacheable;
+            if (color == NO_FOG) continue;
+            r += (color & 0xFF0000) >> 16;
+            g += (color & 0x00FF00) >> 8;
+            b += color & 0x0000FF;
+            weight += 1;
+        }
+        interiorR -= r;
+        interiorG -= g;
+        interiorB -= b;
+        interiorWeight -= weight;
+        return cacheable;
+    }
+
+    private boolean addLineX(World world, int x, int centerZ, int y, int distance) {
+        int r = 0, g = 0, b = 0, weight = 0;
+        boolean cacheable = true;
+        for (int z = centerZ - distance + 1; z <= centerZ + distance - 1; ++z) {
+            final int color = lookup(world, x, y, z);
+            cacheable &= lastCacheable;
+            if (color == NO_FOG) continue;
+            r += (color & 0xFF0000) >> 16;
+            g += (color & 0x00FF00) >> 8;
+            b += color & 0x0000FF;
+            weight += 1;
+        }
+        interiorR += r;
+        interiorG += g;
+        interiorB += b;
+        interiorWeight += weight;
+        return cacheable;
+    }
+
+    private boolean subtractLineZ(World world, int z, int centerX, int y, int distance) {
+        int r = 0, g = 0, b = 0, weight = 0;
+        boolean cacheable = true;
+        for (int x = centerX - distance + 1; x <= centerX + distance - 1; ++x) {
+            final int color = lookup(world, x, y, z);
+            cacheable &= lastCacheable;
+            if (color == NO_FOG) continue;
+            r += (color & 0xFF0000) >> 16;
+            g += (color & 0x00FF00) >> 8;
+            b += color & 0x0000FF;
+            weight += 1;
+        }
+        interiorR -= r;
+        interiorG -= g;
+        interiorB -= b;
+        interiorWeight -= weight;
+        return cacheable;
+    }
+
+    private boolean addLineZ(World world, int z, int centerX, int y, int distance) {
+        int r = 0, g = 0, b = 0, weight = 0;
+        boolean cacheable = true;
+        for (int x = centerX - distance + 1; x <= centerX + distance - 1; ++x) {
+            final int color = lookup(world, x, y, z);
+            cacheable &= lastCacheable;
+            if (color == NO_FOG) continue;
+            r += (color & 0xFF0000) >> 16;
+            g += (color & 0x00FF00) >> 8;
+            b += color & 0x0000FF;
+            weight += 1;
+        }
+        interiorR += r;
+        interiorG += g;
+        interiorB += b;
+        interiorWeight += weight;
+        return cacheable;
     }
 
     private int lookup(World world, int x, int y, int z) {
