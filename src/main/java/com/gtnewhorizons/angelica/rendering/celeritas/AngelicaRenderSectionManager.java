@@ -233,6 +233,7 @@ public class AngelicaRenderSectionManager extends RenderSectionManager {
 
     @Override
     public void uploadChunks() {
+        if (CeleritasWorldRenderer.isSetupUploadSuppressed()) return;
         if (Tracy.ENABLED) Tracy.beginZone(Z_SECTION_UPLOAD);
         try {
             super.uploadChunks();

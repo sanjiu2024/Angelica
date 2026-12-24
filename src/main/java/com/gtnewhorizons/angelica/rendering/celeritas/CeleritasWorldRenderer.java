@@ -148,6 +148,9 @@ public class CeleritasWorldRenderer extends SimpleWorldRenderer<WorldClient, Ang
 
     private long asyncEwmaNanos;
     private long uploadEwmaNanos;
+    private static boolean suppressSetupUpload;
+
+    public static boolean isSetupUploadSuppressed() { return suppressSetupUpload; }
 
     private static long blendEwma(long ewmaNanos, long tookNanos) {
         return ewmaNanos == 0L ? tookNanos : (ewmaNanos * 3 + tookNanos) / 4;
@@ -300,7 +303,13 @@ public class CeleritasWorldRenderer extends SimpleWorldRenderer<WorldClient, Ang
             cameraState = this.lastCameraState;
         }
 
-        super.setupTerrain(viewport, cameraState, frame, spectator, updateChunksImmediately);
+        final boolean prevSuppress = suppressSetupUpload;
+        suppressSetupUpload = true;
+        try {
+            super.setupTerrain(viewport, cameraState, frame, spectator, updateChunksImmediately);
+        } finally {
+            suppressSetupUpload = prevSuppress;
+        }
 
         final GpuTerrainCuller terrainCuller = GpuTerrainCuller.activeInstance();
         if (terrainCuller != null) {
@@ -340,7 +349,13 @@ public class CeleritasWorldRenderer extends SimpleWorldRenderer<WorldClient, Ang
 
         this.useEntityCulling = ClientProxy.options().performance.useEntityCulling;
 
-        super.setupShadowTerrain(playerViewport, shadowViewport, cameraState, frame, spectator);
+        final boolean prevSuppress = suppressSetupUpload;
+        suppressSetupUpload = true;
+        try {
+            super.setupShadowTerrain(playerViewport, shadowViewport, cameraState, frame, spectator);
+        } finally {
+            suppressSetupUpload = prevSuppress;
+        }
 
         if (DynamicLights.isEnabled() && DynamicLights.FrustumCullingEnabled) {
             DynamicLights.get().processChunkRebuilds(shadowViewport);
