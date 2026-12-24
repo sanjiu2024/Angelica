@@ -153,8 +153,9 @@ public final class DxbcCrossCompile {
 
     private record StageBindingLayout(int execModel, int srvSpace, int uboSpace, int uavSpace) {}
 
-    private static final StageBindingLayout VS = new StageBindingLayout(Spv.SpvExecutionModelVertex,    0, 1, -1);
-    private static final StageBindingLayout FS = new StageBindingLayout(Spv.SpvExecutionModelFragment,  2, 3, -1);
+    // SDL D3D12 root signature: vertex UAVs live in space0, fragment UAVs in space2.
+    private static final StageBindingLayout VS = new StageBindingLayout(Spv.SpvExecutionModelVertex,    0, 1,  0);
+    private static final StageBindingLayout FS = new StageBindingLayout(Spv.SpvExecutionModelFragment,  2, 3,  2);
     private static final StageBindingLayout CS = new StageBindingLayout(Spv.SpvExecutionModelGLCompute, 0, 2,  1);
 
     private static StageBindingLayout layoutFor(int glShaderType) {
