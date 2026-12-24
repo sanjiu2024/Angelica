@@ -368,26 +368,22 @@ public final class ClientProxy extends CommonProxy {
     private void warmupInventoryGui() {
         if (guiWarmupDone || mc.thePlayer == null || mc.theWorld == null) return;
         guiWarmupDone = true;
-        Framebuffer fb = null;
         try {
             final ScaledResolution sr = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
-            final int savedW = mc.displayWidth, savedH = mc.displayHeight;
             final net.minecraft.client.gui.GuiScreen previous = mc.currentScreen;
             final GuiInventory gui = new GuiInventory(mc.thePlayer);
             mc.displayGuiScreen(gui);
-            fb = new Framebuffer(mc.displayWidth, mc.displayHeight, true);
-            fb.bindFramebuffer(true);
-            for (int i = 0; i < 3; i++) gui.drawScreen(sr.getScaledWidth() / 2, sr.getScaledHeight() / 2, 0);
-            fb.unbindFramebuffer();
-            fb.deleteFramebuffer();
-            fb = null;
-            mc.displayGuiScreen(previous);
             mc.getFramebuffer().bindFramebuffer(true);
-            org.lwjgl.opengl.GL11.glViewport(0, 0, savedW, savedH);
+            org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
+            org.lwjgl.opengl.GL11.glScissor(0, 0, 0, 0);
+            try {
+                for (int i = 0; i < 3; i++) gui.drawScreen(sr.getScaledWidth() / 2, sr.getScaledHeight() / 2, 0);
+            } finally {
+                org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
+            }
+            mc.displayGuiScreen(previous);
         } catch (Throwable t) {
             LOGGER.warn("GUI warmup failed: {}", t.toString());
-        } finally {
-            if (fb != null) { try { fb.unbindFramebuffer(); fb.deleteFramebuffer(); } catch (Throwable ignored) {} }
         }
     }
 
