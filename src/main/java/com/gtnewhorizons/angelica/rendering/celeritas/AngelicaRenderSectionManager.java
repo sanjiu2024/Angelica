@@ -25,6 +25,8 @@ import org.embeddedt.embeddium.impl.render.chunk.ChunkUpdateType;
 import org.embeddedt.embeddium.impl.render.chunk.RenderPassConfiguration;
 import org.embeddedt.embeddium.impl.render.chunk.RenderSection;
 import org.embeddedt.embeddium.impl.render.chunk.RenderSectionManager;
+import org.embeddedt.embeddium.impl.render.chunk.compile.ChunkTaskOutput;
+import org.embeddedt.embeddium.impl.render.chunk.compile.executor.ChunkJobResult;
 import org.embeddedt.embeddium.impl.render.chunk.compile.ChunkBuildOutput;
 import org.embeddedt.embeddium.impl.render.chunk.compile.tasks.ChunkBuilderTask;
 import org.embeddedt.embeddium.impl.render.chunk.data.BuiltRenderSectionData;
@@ -39,6 +41,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 
 import java.util.ArrayList;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.locks.LockSupport;
@@ -231,14 +234,25 @@ public class AngelicaRenderSectionManager extends RenderSectionManager {
         this.deferredScheduler.releaseOrphans();
     }
 
+    private static final int MAX_UPLOAD_RESULTS_PER_CALL = 4;
+
     @Override
     public void uploadChunks() {
         if (CeleritasWorldRenderer.isSetupUploadSuppressed()) return;
+        final ConcurrentLinkedDeque<ChunkJobResult<? extends ChunkTaskOutput>> queue =
+            ((RenderSectionManagerAccessor) this).angelica$getBuildResults();
+        final java.util.ArrayList<ChunkJobResult<? extends ChunkTaskOutput>> held = new java.util.ArrayList<>();
+        for (int excess = queue.size() - MAX_UPLOAD_RESULTS_PER_CALL; excess > 0; excess--) {
+            final ChunkJobResult<? extends ChunkTaskOutput> result = queue.pollLast();
+            if (result == null) break;
+            held.add(result);
+        }
         if (Tracy.ENABLED) Tracy.beginZone(Z_SECTION_UPLOAD);
         try {
             super.uploadChunks();
         } finally {
             if (Tracy.ENABLED) Tracy.endZone();
+            for (int i = held.size() - 1; i >= 0; i--) queue.addLast(held.get(i));
         }
     }
 
