@@ -238,7 +238,6 @@ public class AngelicaRenderSectionManager extends RenderSectionManager {
 
     @Override
     public void uploadChunks() {
-        if (CeleritasWorldRenderer.isSetupUploadSuppressed()) return;
         final ConcurrentLinkedDeque<ChunkJobResult<? extends ChunkTaskOutput>> queue =
             ((RenderSectionManagerAccessor) this).angelica$getBuildResults();
         final java.util.ArrayList<ChunkJobResult<? extends ChunkTaskOutput>> held = new java.util.ArrayList<>();
