@@ -15,11 +15,13 @@ public final class OffscreenTarget {
     private long colorTexHandle;
     private int width;
     private int height;
+    private int sdlFormat;
     private boolean hasContent;
 
     public void create(Device device, ResourceManager rm, int width, int height, int swapchainSdlFormat) {
         this.width = width;
         this.height = height;
+        this.sdlFormat = swapchainSdlFormat;
 
         this.colorTexGlId = rm.genTexture();
         this.colorTexHandle = rm.createTextureWithSdlFormat(colorTexGlId, GL11.GL_TEXTURE_2D, swapchainSdlFormat, GL11.GL_RGBA8, width, height, 1, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET);
@@ -48,6 +50,7 @@ public final class OffscreenTarget {
     public long colorTexture() { return colorTexHandle; }
     public int width() { return width; }
     public int height() { return height; }
+    public int sdlFormat() { return sdlFormat; }
     public boolean isReady() { return colorTexHandle != 0; }
     public boolean hasContent() { return hasContent; }
     public void markContent() { hasContent = true; }

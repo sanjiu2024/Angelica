@@ -468,6 +468,10 @@ public final class FrameManager {
         return f.renderPass;
     }
 
+    public void endRenderPassForExternal() {
+        endRenderPassIfActive(frame(), PASS_END_FRAME_END);
+    }
+
     public void endRenderPassIfActive() {
         endRenderPassIfActive(frame(), PASS_END_TARGET);
     }
@@ -928,6 +932,9 @@ public final class FrameManager {
     }
 
     private volatile Presenter presenter;
+    private long presentOverrideTexture;
+    private int presentOverrideWidth;
+    private int presentOverrideHeight;
 
     public void setPresenter(Presenter presenter) {
         this.presenter = presenter;
@@ -940,8 +947,20 @@ public final class FrameManager {
         return windowFrame;
     }
 
+    public void setPresentOverride(long texture, int width, int height) {
+        presentOverrideTexture = texture;
+        presentOverrideWidth = width;
+        presentOverrideHeight = height;
+    }
+
     public void presentFinalTarget() {
         if (BackendManager.RENDER_BACKEND.isPresentSuppressed()) return;
+        final long override = presentOverrideTexture;
+        if (override != 0L) {
+            presentOverrideTexture = 0L;
+            present(override, presentOverrideWidth, presentOverrideHeight, SDL_FLIP_NONE, false);
+            return;
+        }
         if (!finalTarget.hasContent()) return;
         present(finalTarget.colorTexture(), finalTarget.width(), finalTarget.height(), SDL_FLIP_NONE, false);
     }

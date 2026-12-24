@@ -43,6 +43,7 @@ import com.gtnewhorizons.angelica.sdlgpu.pipeline.MovedSamplerConversion;
 import com.gtnewhorizons.angelica.sdlgpu.pipeline.PipelineApplier;
 import com.gtnewhorizons.angelica.sdlgpu.pipeline.PipelineCache;
 import com.gtnewhorizons.angelica.sdlgpu.pipeline.PipelineStore;
+import com.gtnewhorizons.angelica.sdlgpu.pipeline.NativeDxFinalPass;
 import com.gtnewhorizons.angelica.sdlgpu.pipeline.VertexAttribs;
 import com.gtnewhorizons.angelica.sdlgpu.resource.BufferParams;
 import com.gtnewhorizons.angelica.sdlgpu.resource.ByteRegionCopy;
@@ -151,6 +152,7 @@ public class SDLGPURenderBackend extends RenderBackend {
     private final ShaderManager shaderManager = new ShaderManager(device);
     private final PipelineStore pipelineStore = new PipelineStore(device);
     private final FullscreenPass fullscreenPass = new FullscreenPass(shaderManager, device);
+    private final NativeDxFinalPass nativeDxFinalPass = new NativeDxFinalPass(device, frameManager, fullscreenPass, pipelineStore);
 
     private String cachedRenderer;
     private String cachedVendor;
@@ -556,6 +558,7 @@ public class SDLGPURenderBackend extends RenderBackend {
         attachmentClear.shutdown();
         depthStencilReadback.shutdown();
         fullscreenPass.shutdown();
+        nativeDxFinalPass.shutdown();
         textureOps.shutdown();
         pipelineStore.shutdown();
         movedSamplerCopies.releaseAll();
@@ -802,6 +805,9 @@ public class SDLGPURenderBackend extends RenderBackend {
         if (SystemProperties.FFP_TRACE) ffpTrace.frameEnd(f);
         final long frameSync = f.frameActive && f.syncRequested ? fenceTracker.fenceSync() : 0L;
         f.syncRequested = false;
+        if (nativeDxFinalPass.isEnabled()) {
+            nativeDxFinalPass.render();
+        }
         frameManager.endFrame();
         frameManager.presentFinalTarget();
         final long probeAfterPresent = System.nanoTime();

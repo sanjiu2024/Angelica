@@ -143,6 +143,14 @@ public final class FullscreenPass {
         }
     }
 
+    public long ensureVertexShaderForNativeDx() {
+        if (sdlVertexShader != 0L || vertexFailed) return sdlVertexShader;
+        for (Fragment fragment : fragments) {
+            if (fragment.shader() != 0L) break;
+        }
+        return sdlVertexShader;
+    }
+
     long createPipeline(PipelineStore pipelineStore, MemoryStack stack, long fragmentShader, SDL_GPUColorTargetDescription.Buffer colorDesc, int numColorTargets, SDL_GPUDepthStencilState depthStencil, int depthFormat, String label) {
         final SDL_GPURasterizerState rasterizer = SDL_GPURasterizerState.calloc(stack)
             .cull_mode(SDL_GPU_CULLMODE_NONE)
