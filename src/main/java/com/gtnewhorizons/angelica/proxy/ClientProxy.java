@@ -372,15 +372,16 @@ public final class ClientProxy extends CommonProxy {
         try {
             final ScaledResolution sr = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
             final int savedW = mc.displayWidth, savedH = mc.displayHeight;
+            final net.minecraft.client.gui.GuiScreen previous = mc.currentScreen;
+            final GuiInventory gui = new GuiInventory(mc.thePlayer);
+            mc.displayGuiScreen(gui);
             fb = new Framebuffer(mc.displayWidth, mc.displayHeight, true);
             fb.bindFramebuffer(true);
-            final GuiInventory gui = new GuiInventory(mc.thePlayer);
-            gui.setWorldAndResolution(mc, sr.getScaledWidth(), sr.getScaledHeight());
             gui.drawScreen(0, 0, 0);
-            gui.onGuiClosed();
             fb.unbindFramebuffer();
             fb.deleteFramebuffer();
             fb = null;
+            mc.displayGuiScreen(previous);
             mc.getFramebuffer().bindFramebuffer(true);
             org.lwjgl.opengl.GL11.glViewport(0, 0, savedW, savedH);
         } catch (Throwable t) {
