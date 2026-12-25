@@ -222,27 +222,6 @@ public final class TransferThread {
         DebugCounters.TRANSFER_WAIT_NANOS.add(waitNs);
     }
 
-    /** Wait at most timeoutNs for seq; callers may let remaining uploads finish next frame. */
-    public boolean tryAwaitSubmittedUpTo(long seq, long timeoutNs) {
-        if (submittedSeq >= seq) return true;
-        if (seq > flushRequestedSeq) flushRequestedSeq = seq;
-        LockSupport.unpark(thread);
-        final long deadline = System.nanoTime() + timeoutNs;
-        synchronized (submittedLock) {
-            while (submittedSeq < seq) {
-                final long remain = deadline - System.nanoTime();
-                if (remain <= 0L) return false;
-                try {
-                    submittedLock.wait(Math.max(1L, remain / 1_000_000L));
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
     private boolean spinUntilSubmitted(long seq) {
         final long start = System.nanoTime();
         while (submittedSeq < seq) {

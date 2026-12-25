@@ -14,9 +14,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
-import net.minecraft.client.gui.ScaledResolution;
-import net.minecraft.client.gui.inventory.GuiInventory;
-import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiVideoSettings;
 import net.minecraft.client.resources.IReloadableResourceManager;
@@ -289,7 +286,6 @@ public final class ClientProxy extends CommonProxy {
         DynamicLights.get().removeAllLightSources();
         TesrLifecycle.reset();
         GpuCulling.onWorldUnload();
-        guiWarmupDone = false;
     }
 
     private static float lastIntegratedTickTime;
@@ -363,37 +359,12 @@ public final class ClientProxy extends CommonProxy {
         if (Float.isNaN(event.blue)) event.blue = 0f;
     }
 
-    private boolean guiWarmupDone = false;
-
-    private void warmupInventoryGui() {
-        if (guiWarmupDone || mc.thePlayer == null || mc.theWorld == null) return;
-        guiWarmupDone = true;
-        try {
-            final ScaledResolution sr = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
-            final net.minecraft.client.gui.GuiScreen previous = mc.currentScreen;
-            final GuiInventory gui = new GuiInventory(mc.thePlayer);
-            mc.displayGuiScreen(gui);
-            mc.getFramebuffer().bindFramebuffer(true);
-            org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
-            org.lwjgl.opengl.GL11.glScissor(0, 0, 0, 0);
-            try {
-                for (int i = 0; i < 3; i++) gui.drawScreen(sr.getScaledWidth() / 2, sr.getScaledHeight() / 2, 0);
-            } finally {
-                org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
-            }
-            mc.displayGuiScreen(previous);
-        } catch (Throwable t) {
-            LOGGER.warn("GUI warmup failed: {}", t.toString());
-        }
-    }
-
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
             DebugScreen.onClientTickStart();
             return;
         }
-        warmupInventoryGui();
         DebugScreen.onClientTickEnd();
         TesrLightCache.onClientTick();
         if (mc.theWorld != null) {
